@@ -3,6 +3,7 @@
  * Exposes justfile recipes as Obsidian commands
  */
 
+import { dirname } from "node:path";
 import { Notice, Plugin } from "obsidian";
 import { DEFAULT_SETTINGS } from "@/settings-defaults";
 import type { JustfilePluginSettings, Recipe } from "@/types";
@@ -11,7 +12,7 @@ import { JustfileSettingsTab } from "@/ui/settings-tab";
 import { executeRecipe } from "@/utils/executor";
 import {
   checkJustAvailable,
-  getJustfilePath,
+  resolveJustfilePath,
   scanJustfile,
 } from "@/utils/justfile";
 import { getVaultRootPath } from "./utils/vault";
@@ -61,7 +62,7 @@ export default class JustfilePlugin extends Plugin {
   }
 
   /**
-   * Refresh commands by re-scanning the justfile
+   * Refresh commands by re-scanning all justfile locations
    */
   private async refreshCommands(): Promise<void> {
     const vaultPath = getVaultRootPath(this.app);
@@ -69,53 +70,66 @@ export default class JustfilePlugin extends Plugin {
       return Promise.reject("Unable to determine vault root path");
     }
 
-    const justfilePath = getJustfilePath(vaultPath);
-
-    // TODO: Obsidian does not support checking file existence for unsupported file types like justfiles
-    // Check if justfile exists
-    // const justfileExists = await this.app.vault.adapter.exists(justfilePath);
-    // if (!justfileExists) {
-    //   new Notice(
-    //     "No justfile found in vault root. Please create a justfile to use this plugin.",
-    //     5000
-    //   );
-    //   return;
-    // }
-
-    // Scan justfile
-    const recipes = await scanJustfile(
-      justfilePath,
-      vaultPath,
-      this.settings.justExecutablePath,
-      this.settings.pathEnvironment
-    );
-    if (recipes === null) {
-      new Notice("Failed to parse justfile. See console for details.", 5000);
-      return;
-    }
-
-    // Unregister old commands
+    // Unregister old commands before scanning
     this.unregisterAllCommands();
 
-    // Register new commands
-    for (const recipe of recipes) {
-      this.registerRecipeCommand(recipe);
+    let totalRecipes = 0;
+
+    for (const location of this.settings.justfileLocations) {
+      const justfilePath = resolveJustfilePath(vaultPath, location.path);
+      const workingDir = dirname(justfilePath);
+
+      // Scan justfile
+      const recipes = await scanJustfile(
+        justfilePath,
+        workingDir,
+        this.settings.justExecutablePath,
+        this.settings.pathEnvironment
+      );
+      if (recipes === null) {
+        new Notice(
+          `Failed to parse justfile "${location.label}" (${location.path}). See console for details.`,
+          5000
+        );
+        continue;
+      }
+
+      // Register commands for this location's recipes
+      for (const recipe of recipes) {
+        this.registerRecipeCommand(
+          recipe,
+          location.label,
+          justfilePath,
+          workingDir
+        );
+      }
+
+      totalRecipes += recipes.length;
     }
 
-    new Notice(`Reloaded ${recipes.length} recipes from justfile`, 3000);
+    new Notice(
+      `Reloaded ${totalRecipes} recipes from ${this.settings.justfileLocations.length} justfile(s)`,
+      3000
+    );
   }
 
   /**
    * Register a command for a recipe
    */
-  private registerRecipeCommand(recipe: Recipe): void {
-    const commandId = `justfile-${recipe.name}`;
+  private registerRecipeCommand(
+    recipe: Recipe,
+    label: string,
+    justfilePath: string,
+    workingDir: string
+  ): void {
+    const sanitizedLabel = label.replace(/[^a-zA-Z0-9]/g, "-");
+    const commandId = `justfile-${sanitizedLabel}-${recipe.name}`;
 
     this.addCommand({
       id: commandId,
-      name: `${recipe.name}${recipe.description ? ` - ${recipe.description}` : ""}`,
+      name: `${label}: ${recipe.name}${recipe.description ? ` - ${recipe.description}` : ""}`,
       callback: async () => {
-        await this.executeRecipe(recipe);
+        await this.executeRecipe(recipe, justfilePath, workingDir);
       },
     });
 
@@ -125,14 +139,11 @@ export default class JustfilePlugin extends Plugin {
   /**
    * Execute a recipe, prompting for parameters if needed
    */
-  private async executeRecipe(recipe: Recipe): Promise<void> {
-    const vaultPath = getVaultRootPath(this.app);
-    if (!vaultPath) {
-      return Promise.reject("Unable to determine vault root path");
-    }
-
-    const justfilePath = getJustfilePath(vaultPath);
-
+  private async executeRecipe(
+    recipe: Recipe,
+    justfilePath: string,
+    workingDir: string
+  ): Promise<void> {
     // If recipe has parameters, prompt user
     let parameters: string[] = [];
     if (recipe.parameters.length > 0) {
@@ -149,7 +160,7 @@ export default class JustfilePlugin extends Plugin {
       recipe.name,
       parameters,
       justfilePath,
-      vaultPath,
+      workingDir,
       this.settings.justExecutablePath,
       this.settings.shellPath,
       this.settings.pathEnvironment

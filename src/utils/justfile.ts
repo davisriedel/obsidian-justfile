@@ -2,6 +2,7 @@
  * Utilities for scanning and parsing justfiles
  */
 
+import { isAbsolute, join } from "node:path";
 import type { JustDump, Recipe } from "@/types";
 import { execAsync } from "@/utils/exec";
 
@@ -24,12 +25,19 @@ export async function checkJustAvailable(
 }
 
 /**
- * Get the path to the justfile in the vault root
+ * Resolve a justfile location path to an absolute path
  * @param vaultPath - Absolute path to the vault root
- * @returns Path to the justfile
+ * @param locationPath - Path from settings (relative to vault root, or absolute)
+ * @returns Absolute path to the justfile
  */
-export function getJustfilePath(vaultPath: string): string {
-  return `${vaultPath}/justfile`;
+export function resolveJustfilePath(
+  vaultPath: string,
+  locationPath: string
+): string {
+  if (isAbsolute(locationPath)) {
+    return locationPath;
+  }
+  return join(vaultPath, locationPath);
 }
 
 /**

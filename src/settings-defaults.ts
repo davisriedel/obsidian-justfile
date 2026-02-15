@@ -2,7 +2,7 @@
  * Default settings with platform-specific values
  */
 
-import type { JustfilePluginSettings } from "./types";
+import type { JustfileLocation, JustfilePluginSettings } from "./types";
 
 /**
  * Get default just executable path based on platform
@@ -61,10 +61,18 @@ function getDefaultPathEnvironment(): string {
 }
 
 /**
+ * Default justfile locations
+ */
+export const DEFAULT_JUSTFILE_LOCATIONS: JustfileLocation[] = [
+  { label: "vault", path: "justfile" },
+];
+
+/**
  * Default plugin settings
  */
 export const DEFAULT_SETTINGS: JustfilePluginSettings = {
   justExecutablePath: getDefaultJustPath(),
   shellPath: getDefaultShellPath(),
   pathEnvironment: getDefaultPathEnvironment(),
+  justfileLocations: DEFAULT_JUSTFILE_LOCATIONS,
 };

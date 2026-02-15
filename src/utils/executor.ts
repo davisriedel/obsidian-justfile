@@ -13,7 +13,7 @@ const DEFAULT_TIMEOUT = 5 * 60 * 1000;
  * @param recipeName - Name of the recipe to execute
  * @param parameters - Optional parameters to pass to the recipe
  * @param justfilePath - Path to the justfile
- * @param vaultPath - Path to the vault root (working directory)
+ * @param workingDir - Working directory for recipe execution (directory containing the justfile)
  * @param justExecutablePath - Path to the just executable
  * @param shellPath - Shell to use when executing recipes
  * @param pathEnvironment - PATH environment variable
@@ -24,7 +24,7 @@ export async function executeRecipe(
   recipeName: string,
   parameters: string[],
   justfilePath: string,
-  vaultPath: string,
+  workingDir: string,
   justExecutablePath: string,
   shellPath: string,
   pathEnvironment: string,
@@ -36,7 +36,7 @@ export async function executeRecipe(
   const escapedParams = parameters.map((p) => `"${p.replace(/"/g, '\\"')}"`);
   const paramsString = escapedParams.join(" ");
 
-  const command = `${justExecutablePath} --justfile "${justfilePath}" --working-directory "${vaultPath}" --shell ${shellPath} ${recipeName}${paramsString ? ` ${paramsString}` : ""}`;
+  const command = `${justExecutablePath} --justfile "${justfilePath}" --working-directory "${workingDir}" --shell ${shellPath} ${recipeName}${paramsString ? ` ${paramsString}` : ""}`;
   console.log(command);
 
   try {

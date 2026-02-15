@@ -65,6 +65,16 @@ export interface ExecutionResult {
 }
 
 /**
+ * A justfile location with a label and path
+ */
+export interface JustfileLocation {
+  /** Display label used to prefix commands (e.g. "vault") */
+  label: string;
+  /** Path to the justfile, relative to vault root or absolute */
+  path: string;
+}
+
+/**
  * Plugin settings
  */
 export interface JustfilePluginSettings {
@@ -74,4 +84,6 @@ export interface JustfilePluginSettings {
   shellPath: string;
   /** PATH environment variable for command execution */
   pathEnvironment: string;
+  /** List of justfile locations to scan for recipes */
+  justfileLocations: JustfileLocation[];
 }
