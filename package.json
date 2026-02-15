@@ -1,6 +1,6 @@
 {
   "name": "obsidian-justfile",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "obsidianMinAppVersion": "1.11.0",
   "author": "Davis Riedel",
   "repository": {
