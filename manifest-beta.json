@@ -1,0 +1,14 @@
+{
+  "id": "justfile",
+  "name": "Justfile",
+  "author": "Davis Riedel",
+  "authorUrl": "https://davis-riedel.de/en/software",
+  "description": "Run justfile tasks from within Obsidian.",
+  "isDesktopOnly": true,
+  "version": "0.1.0-beta.1",
+  "minAppVersion": "1.11.0",
+  "fundingUrl": {
+    "Buy Me a Coffee": "https://www.buymeacoffee.com/davis.riedel",
+    "GitHub Sponsors": "https://github.com/sponsors/davisriedel"
+  }
+}
